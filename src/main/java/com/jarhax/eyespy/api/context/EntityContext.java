@@ -21,8 +21,8 @@ public class EntityContext extends Context {
 
     private final Ref<EntityStore> entity;
 
-    public EntityContext(float delta, int index, ArchetypeChunk<EntityStore> archetypeChunk, Store<EntityStore> store, CommandBuffer<EntityStore> commandBuffer, PlayerRef observer, WorldChunk chunk, Ref<EntityStore> entity) {
-        super(delta, index, archetypeChunk, store, commandBuffer, observer, chunk);
+    public EntityContext(float delta, int index, ArchetypeChunk<EntityStore> archetypeChunk, Store<EntityStore> store, CommandBuffer<EntityStore> commandBuffer, PlayerRef observer, Ref<EntityStore> entity) {
+        super(delta, index, archetypeChunk, store, commandBuffer, observer);
         this.entity = entity;
     }
 
@@ -37,24 +37,18 @@ public class EntityContext extends Context {
             return null;
         }
         Store<EntityStore> playerStore = playerRef.getStore();
-        World world = store.getExternalData().getWorld();
         final Ref<EntityStore> targetEntity = TargetUtil.getTargetEntity(archetypeChunk.getReferenceTo(index), commandBuffer);
         TransformComponent transform = playerStore.getComponent(playerRef, TransformComponent.getComponentType());
 
         if (transform == null) {
             return null;
         }
-        Vector3d position = transform.getPosition();
 
         if (targetEntity != null && store.getComponent(targetEntity, ModelComponent.getComponentType()) instanceof ModelComponent mc) {
             if (mc.getModel().equals(PathPlugin.get().getPathMarkerModel())) {
                 return null;
             }
-            int x = (int) Math.floor(position.x);
-            int z = (int) Math.floor(position.z);
-            long chunkIndex = ChunkUtil.indexChunkFromBlock(x, z);
-            WorldChunk chunk = world.getChunkIfLoaded(chunkIndex);
-            return new EntityContext(dt, index, archetypeChunk, store, commandBuffer, player, chunk, targetEntity);
+            return new EntityContext(dt, index, archetypeChunk, store, commandBuffer, player, targetEntity);
         }
 
         return null;

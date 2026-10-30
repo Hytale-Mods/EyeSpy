@@ -16,16 +16,14 @@ public class Context {
     private final CommandBuffer<EntityStore> commandBuffer;
 
     private final PlayerRef observer;
-    private final WorldChunk chunk;
 
-    public Context(float delta, int index, ArchetypeChunk<EntityStore> archetypeChunk, Store<EntityStore> store, CommandBuffer<EntityStore> commandBuffer, PlayerRef observer, WorldChunk chunk) {
+    public Context(float delta, int index, ArchetypeChunk<EntityStore> archetypeChunk, Store<EntityStore> store, CommandBuffer<EntityStore> commandBuffer, PlayerRef observer) {
         this.delta = delta;
         this.index = index;
         this.archetypeChunk = archetypeChunk;
         this.store = store;
         this.commandBuffer = commandBuffer;
         this.observer = observer;
-        this.chunk = chunk;
     }
 
     public float getDelta() {
@@ -56,7 +54,4 @@ public class Context {
         return this.observer;
     }
 
-    public WorldChunk getChunk() {
-        return chunk;
-    }
 }

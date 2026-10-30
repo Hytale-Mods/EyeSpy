@@ -5,13 +5,13 @@ import com.hypixel.hytale.builtin.crafting.component.BenchBlock;
 import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock;
 import com.hypixel.hytale.common.plugin.PluginIdentifier;
 import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.asset.type.item.config.ItemTranslationProperties;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -43,33 +43,36 @@ public class VanillaBlockInfoProvider implements InfoProvider<BlockContext> {
             if (item != null) {
                 infoBuilder.setIcon(new IconValue(item.getId()));
             }
-            Ref<ChunkStore> blockRef = context.getChunk().getBlockComponentEntity(context.getOffsetPos().x, context.getOffsetPos().y, context.getOffsetPos().z);
-            if (blockRef != null && blockRef.isValid()) {
-                World world = context.getStore().getExternalData().getWorld();
-                ChunkStore chunkStore = world.getChunkStore();
+            World world = context.getStore().getExternalData().getWorld();
+            ChunkStore chunkStore = world.getChunkStore();
 
-                if (chunkStore.getStore().getComponent(blockRef, Teleporter.getComponentType()) instanceof Teleporter teleporter) {
-                    if (teleporter.getOwnedWarp() != null) {
-                        infoBuilder.set("TeleporterName", s -> new LabelValue(s, Message.raw("Name: " + teleporter.getOwnedWarp())));
+            Ref<ChunkStore> sectionRef = chunkStore.getChunkSectionReferenceAtBlock(context.getOffsetPos().x, context.getOffsetPos().y, context.getOffsetPos().z);
+            if (sectionRef != null && sectionRef.isValid()) {
+                Ref<ChunkStore> blockRef = BlockModule.getBlockEntity(chunkStore.getStore(), sectionRef, context.getOffsetPos().x, context.getOffsetPos().y, context.getOffsetPos().z);
+                if (blockRef != null) {
+                    if (chunkStore.getStore().getComponent(blockRef, Teleporter.getComponentType()) instanceof Teleporter teleporter) {
+                        if (teleporter.getOwnedWarp() != null) {
+                            infoBuilder.set("TeleporterName", s -> new LabelValue(s, Message.raw("Name: " + teleporter.getOwnedWarp())));
+                        }
+                        if (teleporter.getWarp() != null) {
+                            infoBuilder.set("TeleporterDestination", s -> new LabelValue(s, Message.raw("Destination: " + teleporter.getWarp())));
+                        }
                     }
-                    if (teleporter.getWarp() != null) {
-                        infoBuilder.set("TeleporterDestination", s -> new LabelValue(s, Message.raw("Destination: " + teleporter.getWarp())));
-                    }
-                }
 
-                if (chunkStore.getStore().getComponent(blockRef, ProcessingBenchBlock.getComponentType()) instanceof ProcessingBenchBlock processor) {
-                    if (processor.isActive() && processor.getRecipe() != null && !Float.isNaN(processor.getInputProgress()) && !Float.isNaN(processor.getRecipe().getTimeSeconds())) {
-                        float value = processor.getInputProgress() / processor.getRecipe().getTimeSeconds();
-                        // If we don't drop tiny values the client crashes
-                        infoBuilder.set("ProcessingBenchProgress", s -> new ProgressBarValue(s, Math.round(value * 1000) / 1000f));
+                    if (chunkStore.getStore().getComponent(blockRef, ProcessingBenchBlock.getComponentType()) instanceof ProcessingBenchBlock processor) {
+                        if (processor.isActive() && processor.getRecipe() != null && !Float.isNaN(processor.getInputProgress()) && !Float.isNaN(processor.getRecipe().getTimeSeconds())) {
+                            float value = processor.getInputProgress() / processor.getRecipe().getTimeSeconds();
+                            // If we don't drop tiny values the client crashes
+                            infoBuilder.set("ProcessingBenchProgress", s -> new ProgressBarValue(s, Math.round(value * 1000) / 1000f));
+                        }
                     }
-                }
-                if (chunkStore.getStore().getComponent(blockRef, BenchBlock.getComponentType()) instanceof BenchBlock bench) {
-                    infoBuilder.set("BenchTier", s -> new LabelValue(s, MessageHelpers.tier(bench.getTierLevel()).color(color2)));
-                }
+                    if (chunkStore.getStore().getComponent(blockRef, BenchBlock.getComponentType()) instanceof BenchBlock bench) {
+                        infoBuilder.set("BenchTier", s -> new LabelValue(s, MessageHelpers.tier(bench.getTierLevel()).color(color2)));
+                    }
 
-                if (chunkStore.getStore().getComponent(blockRef, ItemContainerBlock.getComponentType()) instanceof ItemContainerBlock container) {
-                    infoBuilder.set("ItemContainerItems", s -> new ItemGridValue(s, getStacks(container.getItemContainer())));
+                    if (chunkStore.getStore().getComponent(blockRef, ItemContainerBlock.getComponentType()) instanceof ItemContainerBlock container) {
+                        infoBuilder.set("ItemContainerItems", s -> new ItemGridValue(s, getStacks(container.getItemContainer())));
+                    }
                 }
 
             }

@@ -10,6 +10,8 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hypixel.hytale.server.core.util.TargetUtil;
@@ -23,8 +25,8 @@ public class BlockContext extends Context {
     private final Vector3i targetPos;
     private final Vector3i offsetPos;
 
-    public BlockContext(float delta, int index, ArchetypeChunk<EntityStore> archetypeChunk, Store<EntityStore> store, CommandBuffer<EntityStore> commandBuffer, PlayerRef observer, WorldChunk chunk, Vector3i targetPos, Vector3i offsetPos, BlockType block) {
-        super(delta, index, archetypeChunk, store, commandBuffer, observer, chunk);
+    public BlockContext(float delta, int index, ArchetypeChunk<EntityStore> archetypeChunk, Store<EntityStore> store, CommandBuffer<EntityStore> commandBuffer, PlayerRef observer, Vector3i targetPos, Vector3i offsetPos, BlockType block) {
+        super(delta, index, archetypeChunk, store, commandBuffer, observer);
         this.targetPos = targetPos;
         this.offsetPos = offsetPos;
         this.block = block;
@@ -51,36 +53,40 @@ public class BlockContext extends Context {
         Store<EntityStore> playerStore = playerRef.getStore();
         TransformComponent transform = playerStore.getComponent(playerRef, TransformComponent.getComponentType());
         World world = store.getExternalData().getWorld();
+        ChunkStore chunkStore = world.getChunkStore();
         final Vector3i targetBlockPos = TargetUtil.getTargetBlock(archetypeChunk.getReferenceTo(index), 5, commandBuffer);
         if (transform != null && targetBlockPos != null) {
             int x = targetBlockPos.x;
             int y = targetBlockPos.y;
             int z = targetBlockPos.z;
 
+            Ref<ChunkStore> sectionRef = chunkStore.getChunkSectionReferenceAtBlock(x, y, z);
+
+            if (sectionRef == null || !sectionRef.isValid()) {
+                return null;
+            }
+            BlockSection blockSection = chunkStore.getStore().getComponent(sectionRef, BlockSection.getComponentType());
+
+            if (blockSection == null) {
+                return null;
+            }
             long chunkIndex = ChunkUtil.indexChunkFromBlock(x, z);
-            WorldChunk chunk = world.getChunkIfLoaded(chunkIndex);
+            WorldChunk chunk = chunkStore.getChunkComponent(chunkIndex, WorldChunk.getComponentType());
             if (chunk == null) {
                 return null;
             }
 
-            Vector3i basePos = resolveBaseBlock(chunk, x, y, z);
+            Vector3i basePos = resolveBaseBlock(blockSection, x, y, z);
 
-            long baseChunkIndex = ChunkUtil.indexChunkFromBlock(basePos.x, basePos.z);
-            WorldChunk baseChunk = baseChunkIndex == chunkIndex ? chunk : world.getChunkIfLoaded(baseChunkIndex);
+            BlockType block = BlockType.getAssetMap().getAsset(blockSection.get(basePos.x, basePos.y, basePos.z));
 
-            if (baseChunk == null) {
-                return null;
-            }
-
-            BlockType block = baseChunk.getBlockType(basePos.x, basePos.y, basePos.z);
-
-            return new BlockContext(dt, index, archetypeChunk, store, commandBuffer, player, baseChunk, targetBlockPos, basePos, block);
+            return new BlockContext(dt, index, archetypeChunk, store, commandBuffer, player, targetBlockPos, basePos, block);
         }
         return null;
     }
 
-    public static Vector3i resolveBaseBlock(WorldChunk chunk, int x, int y, int z) {
-        int filler = chunk.getFiller(x, y, z);
+    public static Vector3i resolveBaseBlock(BlockSection section, int x, int y, int z) {
+        int filler = section.getFiller(x, y, z);
         if (filler == 0) {
             return new Vector3i(x, y, z);
         }
