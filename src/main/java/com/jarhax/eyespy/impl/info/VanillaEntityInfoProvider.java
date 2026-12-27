@@ -8,7 +8,7 @@ import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatValue;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.EntityStatType;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.jarhax.eyespy.api.context.EntityContext;
 import com.jarhax.eyespy.api.info.InfoBuilder;
 import com.jarhax.eyespy.api.info.InfoProvider;
@@ -40,7 +40,7 @@ public class VanillaEntityInfoProvider implements InfoProvider<EntityContext> {
             }
         }
 
-        final NPCEntity npcInfo = store.getComponent(context.entity(), Objects.requireNonNull(NPCEntity.getComponentType()));
+        final NPCComponent npcInfo = store.getComponent(context.entity(), Objects.requireNonNull(NPCComponent.getComponentType()));
         if (npcInfo != null) {
             // Owner Info
             final PluginIdentifier owner = Owners.npcOwner(npcInfo.getNPCTypeId());
